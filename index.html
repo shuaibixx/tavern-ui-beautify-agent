@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier UI · 作品美化 Agent 工作台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./demo.min.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Workbench Bar -->
+    <header class="wb-topbar">
+      <div class="wb-brand">
+        <div class="wb-logo" aria-hidden="true">A</div>
+        <div>
+          <div class="wb-title">Atelier UI <span class="wb-badge">2.0 MULTI-GEOMETRY</span></div>
+          <div class="wb-subtitle">交互式作品多骨架界面美化与局部精修工作台</div>
+        </div>
+      </div>
+
+      <div class="wb-controls">
+        <label class="wb-field" title="切换示例作品">
+          <span>作品</span>
+          <select id="workSelect" aria-label="选择作品"></select>
+        </label>
+
+        <button id="openImportBtn" class="wb-btn wb-btn-accent" type="button">
+          导入 JSON 作品
+        </button>
+
+        <div class="wb-seg" role="group" aria-label="布局模式">
+          <button type="button" data-layout="theater" class="active">经典剧场</button>
+          <button type="button" data-layout="dossier">侧栏档案</button>
+          <button type="button" data-layout="immersive">极简沉浸</button>
+        </div>
+
+        <div class="wb-seg" role="group" aria-label="视口切换">
+          <button type="button" data-viewport="desktop" class="active">桌面端</button>
+          <button type="button" data-viewport="mobile">手机 390×844</button>
+        </div>
+
+        <div class="wb-history-group">
+          <button id="undoBtn" class="wb-btn" type="button" disabled>撤回</button>
+          <button id="redoBtn" class="wb-btn" type="button" disabled>重做</button>
+          <span id="historyCount" class="wb-pill">0 / 0</span>
+        </div>
+
+        <button id="openByokBtn" class="wb-btn wb-btn-ghost" type="button" title="可选：接入任意 OpenAI 兼容模型">
+          API 设置
+        </button>
+
+        <button id="langToggleBtn" class="wb-btn wb-btn-ghost" type="button" title="Switch UI Language / 切换语言">
+          EN / 中
+        </button>
+      </div>
+    </header>
+
+    <div class="wb-main">
+      <!-- Left Agent Workbench Panel -->
+      <aside class="wb-sidebar" aria-label="Agent 控制面板">
+        <nav class="wb-tabs" role="tablist">
+          <button type="button" class="wb-tab active" data-tab="edit">局部精修</button>
+          <button type="button" class="wb-tab" data-tab="theme">主题分析</button>
+          <button type="button" class="wb-tab" data-tab="status">状态压测</button>
+          <button type="button" class="wb-tab" data-tab="log">变更日志</button>
+        </nav>
+
+        <!-- Tab 1: Surgical Local Edit -->
+        <section class="wb-tab-panel active" data-panel="edit">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>槽位隔离校验器</h3>
+              <span id="lastEditBadge" class="status-pill neutral">初始态</span>
+            </div>
+            <p class="panel-hint">每次局部修改只重建目标槽位，其他槽位 DOM 与配置哈希严格不变。</p>
+            <div id="slotHashGrid" class="slot-hash-grid"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>8 步局部修改快捷验证</h3>
+            </div>
+            <div id="quickEditList" class="quick-edit-grid"></div>
+          </div>
+
+          <div class="panel-card chat-card">
+            <div class="panel-head">
+              <h3>多轮局部修改对话</h3>
+            </div>
+            <div id="agentChatLog" class="agent-chat-log"></div>
+            <form id="agentEditForm" class="agent-edit-form">
+              <textarea id="agentEditInput" rows="2" placeholder="例如：把状态栏改成半透明毛玻璃 / 对话框边框改成亮金 / 按钮改为双列圆角"></textarea>
+              <button type="submit" class="wb-btn wb-btn-accent">执行局部修改</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Tab 2: Worldview Analysis & Theme Directions -->
+        <section class="wb-tab-panel" data-panel="theme">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>世界观与玩法自动分析</h3>
+              <span id="detectedGenrePill" class="status-pill accent">--</span>
+            </div>
+            <div id="analysisSummary" class="analysis-summary"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>Agent 推荐主题方向（点击重生成）</h3>
+            </div>
+            <div id="themeDirectionList" class="theme-direction-list"></div>
+          </div>
+        </section>
+
+        <!-- Tab 3: Status Bar Live Editor & Stress Test -->
+        <section class="wb-tab-panel" data-panel="status">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>极端数值压力测试</h3>
+            </div>
+            <p class="panel-hint">测试超长指标名、五位数数值、0% 归零、大量状态词条下状态栏是否破版或溢出。</p>
+            <div class="stress-btn-row">
+              <button id="stressExtremeBtn" class="wb-btn wb-btn-warn" type="button">注入极端数值</button>
+              <button id="stressZeroBtn" class="wb-btn" type="button">归零濒危态</button>
+              <button id="stressResetBtn" class="wb-btn wb-btn-ghost" type="button">恢复默认</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>实时调整状态栏指标</h3>
+            </div>
+            <div id="statusEditorList" class="status-editor-list"></div>
+          </div>
+        </section>
+
+        <!-- Tab 4: Diff / Before-After Change Log -->
+        <section class="wb-tab-panel" data-panel="log">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>修改前后对比记录</h3>
+              <button id="exportBlueprintBtn" class="wb-btn wb-btn-ghost" type="button">导出蓝图 JSON</button>
+            </div>
+            <p class="panel-hint">点击任意历史节点可查看精确槽位 Diff，并一键回滚到该步。</p>
+            <div id="diffLogList" class="diff-log-list"></div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Main Preview Stage -->
+      <main class="wb-stage">
+        <div class="stage-meta-bar">
+          <span id="stageViewportLabel">桌面端自适应预览</span>
+          <span id="stageThemeLabel">--</span>
+          <span id="stageOverflowLabel" class="overflow-ok">水平溢出检测：0px</span>
+        </div>
+
+        <div id="viewportContainer" class="viewport-shell viewport-desktop">
+          <!-- Isolated Playable UI Root -->
+          <div id="playableRoot" class="playable-root layout-theater">
+            <div data-slot="ambientFx" id="slot-ambientFx" class="slot-ambientFx"></div>
+            <div data-slot="header" id="slot-header" class="slot-header"></div>
+            <div class="playable-body">
+              <aside data-slot="statusHud" id="slot-statusHud" class="slot-statusHud"></aside>
+              <div class="playable-main-col">
+                <section data-slot="sceneStage" id="slot-sceneStage" class="slot-sceneStage"></section>
+                <section data-slot="dialogueStream" id="slot-dialogueStream" class="slot-dialogueStream"></section>
+                <footer data-slot="actionDock" id="slot-actionDock" class="slot-actionDock"></footer>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Import Custom JSON Modal -->
+  <div id="importModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="importModalTitle">导入任意 JSON 作品设定</h2>
+        <button type="button" class="modal-close" data-close-modal="importModal" aria-label="关闭">×</button>
+      </div>
+      <p class="modal-desc">支持酒馆 V2 角色卡 JSON、RPG 世界书 JSON 或任意键值对 JSON。Agent 会自动提取世界观、角色、开场白和数值指标并生成 3 套独立主题方向。</p>
+      <div class="modal-toolbar">
+        <label class="wb-btn wb-btn-ghost file-upload-btn">
+          选择本地 .json 文件
+          <input id="jsonFileInput" type="file" accept=".json,application/json" hidden />
+        </label>
+        <button id="loadSampleUnseenBtn" class="wb-btn" type="button">填入未见题材测试样例（深海潜航）</button>
+      </div>
+      <textarea id="jsonImportTextarea" rows="12" spellcheck="false" placeholder='{"name": "作品名称", "worldview": "...", "first_mes": "...", "stats": [{"label": "体力", "value": 80, "max": 100}]}'></textarea>
+      <div id="jsonImportError" class="form-error hidden"></div>
+      <div class="modal-foot">
+        <button type="button" class="wb-btn wb-btn-ghost" data-close-modal="importModal">取消</button>
+        <button id="confirmImportBtn" type="button" class="wb-btn wb-btn-accent">分析并生成全新界面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional BYOK API Modal -->
+  <div id="byokModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="byokModalTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-head">
+        <h2 id="byokModalTitle">可选：接入外部模型（BYOK）</h2>
+        <button type="button" class="modal-close" data-close-modal="byokModal" aria-label="关闭">×</button>
+      </div>
+      <p class="modal-desc">本 Demo 默认内置确定性槽位补丁引擎，无需任何 API Key 即可完整验收。如需在局部修改时调用您自己的 OpenAI 兼容接口生成 JSON Patch，可在此填写（仅存浏览器内存）。</p>
+      <label class="form-label">Base URL
+        <input id="byokBaseUrl" type="text" placeholder="https://api.openai.com/v1" />
+      </label>
+      <label class="form-label">API Key
+        <input id="byokApiKey" type="password" placeholder="sk-..." />
+      </label>
+      <label class="form-label">Model
+        <input id="byokModel" type="text" placeholder="gpt-4o-mini / deepseek-chat" />
+      </label>
+      <div class="modal-foot">
+        <button id="clearByokBtn" type="button" class="wb-btn wb-btn-ghost">清除配置</button>
+        <button id="saveByokBtn" type="button" class="wb-btn wb-btn-accent">保存并启用</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBar" class="toast-bar hidden" role="status" aria-live="polite"></div>
+
+  <script src="./demo.bundle.min.js"></script>
+</body>
+</html>
